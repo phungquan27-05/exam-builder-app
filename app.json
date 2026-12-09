@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Soạn Đề Thi",
+    "slug": "exam-builder-app",
+    "scheme": "soandethi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/app-512.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.soandethi.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.soandethi.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/app-maskable-512.png",
+        "backgroundColor": "#ffffff"
+      },
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/app-512.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép Soạn Đề Thi dùng camera để quét mã QR và chụp phiếu trả lời.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cho phép Soạn Đề Thi chọn ảnh phiếu trả lời.",
+          "cameraPermission": "Cho phép Soạn Đề Thi chụp ảnh phiếu trả lời.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-secure-store",
+      "expo-font",
+      ["expo-build-properties", { "ios": { "enableSceneSupport": true } }]
+    ]
+  }
+}

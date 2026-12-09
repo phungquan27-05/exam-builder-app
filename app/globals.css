@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 255 255 255;
+    --foreground: 55 53 47;
+    --pressed: 31 30 27;
+    --secondary: 241 241 239;
+    --muted: 247 246 243;
+    --subtle: 120 119 116;
+    --secondary-text: 95 94 91;
+    --accent: 231 243 248;
+    --accent-foreground: 11 107 203;
+    --ring: 35 131 226;
+    --border: 233 233 231;
+    --input: 223 223 221;
+    --success: 15 123 108;
+    --success-soft: 221 237 234;
+    --warning: 143 93 0;
+    --warning-soft: 251 243 219;
+    --destructive: 196 54 44;
+    --destructive-soft: 253 235 236;
+    --destructive-border: 240 197 193;
+  }
+
+  html, body, #root {
+    background: #fff;
+  }
+}

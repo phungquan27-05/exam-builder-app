@@ -1,0 +1,326 @@
+// Nguồn chuẩn của tệp này nằm ở repo backend antooo5113/exam-builder: proto/game/v1/game.proto.
+// FE chép nguyên văn sang proto/game/v1/game.proto; sửa ở backend trước rồi chép lại và sinh mã cả hai bên.
+syntax = "proto3";
+
+package game.v1;
+
+option go_package = "github.com/antooo5113/exam-builder/internal/gen/game/v1;gamev1";
+
+// GameService: phiên chơi, giao bài, thẻ giấy, gói trò do AI viết, kho trò cộng đồng (Connect, unary).
+// Nội dung trò chơi (bộ câu + luật) lưu như tài liệu kind "game" qua /api/documents, không qua service này.
+service GameService {
+  // Mở một phiên: chiếu lớp (ghi kết quả đội), trực tiếp (mã phòng 6 ký tự + vé chủ phòng), thẻ giấy, giao bài.
+  rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  // Đổi trạng thái / cài đặt (khoá phòng, gia hạn giao bài, kết thúc).
+  rpc UpdateSession(UpdateSessionRequest) returns (UpdateSessionResponse);
+  // Vé mới cho chủ phòng (tải lại trang, mở ở máy khác cùng tài khoản).
+  rpc HostTicket(HostTicketRequest) returns (HostTicketResponse);
+  // Ghép điện thoại làm bàn điều khiển: máy chiếu xin mã ghép, điện thoại (không cần đăng nhập) đổi mã lấy vé.
+  rpc CreatePairing(CreatePairingRequest) returns (CreatePairingResponse);
+  rpc ClaimPairing(ClaimPairingRequest) returns (ClaimPairingResponse);
+  // Ghi kết quả ván chiếu lớp / thẻ giấy (phòng trực tiếp ghi qua WebSocket).
+  rpc RecordResults(RecordResultsRequest) returns (RecordResultsResponse);
+  rpc GetReport(GetReportRequest) returns (GetReportResponse);
+
+  // Học sinh (không cần tài khoản): vào phòng trực tiếp hoặc bài được giao bằng mã.
+  rpc StudentLookup(StudentLookupRequest) returns (StudentLookupResponse);
+  rpc StudentJoin(StudentJoinRequest) returns (StudentJoinResponse);
+  rpc StudentCheck(StudentCheckRequest) returns (StudentCheckResponse);
+  rpc StudentFinish(StudentFinishRequest) returns (StudentFinishResponse);
+
+  // Bộ thẻ giấy và gán thẻ cho lớp.
+  rpc ListCardSets(ListCardSetsRequest) returns (ListCardSetsResponse);
+  rpc SaveCardSet(SaveCardSetRequest) returns (SaveCardSetResponse);
+  rpc DeleteCardSet(DeleteCardSetRequest) returns (DeleteCardSetResponse);
+
+  // Gói trò do AI viết (tầng mã).
+  rpc ListCustomTemplates(ListCustomTemplatesRequest) returns (ListCustomTemplatesResponse);
+  rpc GetCustomTemplate(GetCustomTemplateRequest) returns (GetCustomTemplateResponse);
+  rpc SaveCustomTemplate(SaveCustomTemplateRequest) returns (SaveCustomTemplateResponse);
+  rpc DeleteCustomTemplate(DeleteCustomTemplateRequest) returns (DeleteCustomTemplateResponse);
+
+  // Kho trò cộng đồng.
+  rpc PublishGame(PublishGameRequest) returns (PublishGameResponse);
+  rpc ListPublicGames(ListPublicGamesRequest) returns (ListPublicGamesResponse);
+  rpc GetPublicGame(GetPublicGameRequest) returns (GetPublicGameResponse);
+  rpc CopyPublicGame(CopyPublicGameRequest) returns (CopyPublicGameResponse);
+
+  // Ảnh do thầy cô tải lên cho trò (R2, trả URL CDN).
+  rpc UploadAsset(UploadAssetRequest) returns (UploadAssetResponse);
+  rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);
+}
+
+// GameAIService: các bước AI ngắn (unary). Bước dài stream bằng SSE (xem cuối tệp).
+service GameAIService {
+  rpc Brief(BriefRequest) returns (BriefResponse);
+  rpc Verify(VerifyRequest) returns (VerifyResponse);
+  rpc Adapt(AdaptRequest) returns (AdaptResponse);
+  rpc Patch(PatchRequest) returns (PatchResponse);
+  rpc Image(ImageRequest) returns (ImageResponse);
+  rpc Grade(GradeRequest) returns (GradeResponse);
+  rpc Review(ReviewRequest) returns (ReviewResponse);
+}
+
+enum SessionMode {
+  SESSION_MODE_UNSPECIFIED = 0;
+  SESSION_MODE_PROJECTOR = 1;
+  SESSION_MODE_LIVE = 2;
+  SESSION_MODE_CARDS = 3;
+  SESSION_MODE_ASSIGNMENT = 4;
+}
+
+enum SessionStatus {
+  SESSION_STATUS_UNSPECIFIED = 0;
+  SESSION_STATUS_OPEN = 1;     // sảnh / đang nhận bài
+  SESSION_STATUS_PLAYING = 2;
+  SESSION_STATUS_ENDED = 3;
+  SESSION_STATUS_CLOSED = 4;   // đóng hẳn, không nhận thêm
+}
+
+message Session {
+  string id = 1;
+  string game_id = 2;          // tài liệu kind game (có thể rỗng: chơi trò cộng đồng / trò chưa lưu)
+  string title = 3;
+  SessionMode mode = 4;
+  SessionStatus status = 5;
+  string code = 6;             // mã 6 ký tự (trực tiếp, giao bài); rỗng ở chiếu lớp
+  string template_id = 7;      // id gói chính chủ, hoặc "custom:<uuid>"
+  string settings_json = 8;    // { deadline, attempts, reveal, freeLimit, maxPlayers, roomClassId, cardSetId, requireRoster }
+  string teams_json = 9;
+  uint32 player_count = 10;
+  string created_at = 11;      // RFC3339
+  string started_at = 12;
+  string ended_at = 13;
+  string join_url = 14;        // https://hocsinh(-uat).soandethi.com/choi/<code>
+}
+
+message CreateSessionRequest {
+  string game_id = 1;
+  string title = 2;
+  SessionMode mode = 3;
+  string snapshot_json = 4;    // { items: GameItemJSON[], extras, config, skin, template } kèm đáp án
+  string teams_json = 5;
+  string settings_json = 6;
+  string room_class_id = 7;
+}
+message CreateSessionResponse {
+  Session session = 1;
+  string host_ticket = 2;      // vé WebSocket cho chủ phòng (trực tiếp, thẻ giấy, chiếu lớp có điện thoại)
+}
+
+message GetSessionRequest { string id = 1; }
+message GetSessionResponse { Session session = 1; string snapshot_json = 2; }
+
+message ListSessionsRequest { string game_id = 1; SessionMode mode = 2; uint32 limit = 3; uint32 offset = 4; }
+message ListSessionsResponse { repeated Session sessions = 1; uint32 total = 2; }
+
+message UpdateSessionRequest { string id = 1; SessionStatus status = 2; string settings_json = 3; }
+message UpdateSessionResponse { Session session = 1; }
+
+message HostTicketRequest { string session_id = 1; }
+message HostTicketResponse { string ticket = 1; }
+
+message CreatePairingRequest { string session_id = 1; }
+message CreatePairingResponse { string pair_code = 1; string pair_url = 2; string expires_at = 3; }
+message ClaimPairingRequest { string pair_code = 1; }
+message ClaimPairingResponse { string ticket = 1; Session session = 2; string snapshot_json = 3; }
+
+message AnswerRecord {
+  string item_id = 1;
+  string player_id = 2;        // rỗng khi chơi theo đội / thẻ giấy chưa gán tên
+  string team_id = 3;
+  uint32 card_no = 4;
+  string response_json = 5;
+  bool correct = 6;
+  double score = 7;
+  uint32 time_ms = 8;
+}
+message RecordResultsRequest {
+  string session_id = 1;
+  repeated AnswerRecord answers = 2;
+  string scores_json = 3;      // { teamId|playerId: điểm }
+  string summary_json = 4;     // { ranking, note }
+  bool final = 5;              // true: kết thúc phiên
+}
+message RecordResultsResponse {}
+
+message ItemStat {
+  string item_id = 1;
+  uint32 answered = 2;
+  uint32 correct = 3;
+  string choice_counts_json = 4; // { "A": 3, ... } với mc / thẻ giấy
+}
+message PlayerRow {
+  string player_id = 1;
+  string name = 2;
+  string team_id = 3;
+  double score = 4;
+  uint32 answered = 5;
+  uint32 correct = 6;
+  string answers_json = 7;     // { itemId: { correct, score, response } }
+  string finished_at = 8;
+}
+message GetReportRequest { string session_id = 1; }
+message GetReportResponse {
+  Session session = 1;
+  repeated ItemStat items = 2;
+  repeated PlayerRow players = 3;
+  string scores_json = 4;
+  string summary_json = 5;
+  string snapshot_json = 6;
+}
+
+message StudentLookupRequest { string code = 1; }
+message StudentLookupResponse {
+  string session_id = 1;
+  string title = 2;
+  SessionMode mode = 3;
+  SessionStatus status = 4;
+  bool require_roster = 5;     // phải chọn tên trong lớp + PIN
+  repeated RosterEntry roster = 6;
+  string teacher_name = 7;
+  string deadline = 8;
+}
+message RosterEntry { string id = 1; string name = 2; }
+
+message StudentJoinRequest {
+  string code = 1;
+  string nickname = 2;
+  string room_student_id = 3;
+  string pin = 4;
+  string device_id = 5;        // ngẫu nhiên do máy học sinh giữ (localStorage), để vào lại đúng người
+}
+message StudentJoinResponse {
+  string player_id = 1;
+  string token = 2;            // phiên học sinh (giao bài) / vé WebSocket (trực tiếp)
+  Session session = 3;
+  string view_json = 4;        // { items: dạng công khai (không đáp án), extras, config, skin, template, attempt, resume }
+}
+
+message StudentCheckRequest { string token = 1; string item_id = 2; string response_json = 3; uint32 time_ms = 4; bool partial = 5; }
+message StudentCheckResponse { bool correct = 1; double score = 2; string expected_json = 3; string explanation = 4; }
+
+message StudentFinishRequest { string token = 1; string summary_json = 2; }
+message StudentFinishResponse { double score = 1; uint32 correct = 2; uint32 total = 3; uint32 rank = 4; string review_json = 5; }
+
+message CardSet {
+  string id = 1;
+  string name = 2;
+  uint32 size = 3;             // số thẻ (tối đa 100)
+  string room_class_id = 4;
+  string assignments_json = 5; // { cardNo: { roomStudentId?, name } }
+  string updated_at = 6;
+}
+message ListCardSetsRequest {}
+message ListCardSetsResponse { repeated CardSet sets = 1; }
+message SaveCardSetRequest { CardSet set = 1; }
+message SaveCardSetResponse { CardSet set = 1; }
+message DeleteCardSetRequest { string id = 1; }
+message DeleteCardSetResponse {}
+
+message CustomTemplate {
+  string id = 1;
+  string name = 2;
+  string base_template = 3;    // id gói gốc khi sửa bản sao
+  string manifest_json = 4;
+  string html = 5;             // rỗng ở danh sách
+  string status = 6;           // draft | ready | failed
+  string playtest_json = 7;    // kết quả bộ chơi thử lần cuối
+  string updated_at = 8;
+  uint32 revision = 9;
+}
+message ListCustomTemplatesRequest {}
+message ListCustomTemplatesResponse { repeated CustomTemplate templates = 1; }
+message GetCustomTemplateRequest { string id = 1; }
+message GetCustomTemplateResponse { CustomTemplate template = 1; }
+message SaveCustomTemplateRequest { CustomTemplate template = 1; }
+message SaveCustomTemplateResponse { CustomTemplate template = 1; }
+message DeleteCustomTemplateRequest { string id = 1; }
+message DeleteCustomTemplateResponse {}
+
+message PublicGame {
+  string slug = 1;
+  string title = 2;
+  string description = 3;
+  string template_id = 4;
+  string subject = 5;
+  uint32 grade = 6;
+  uint32 item_count = 7;
+  string author_name = 8;
+  string thumbnail_url = 9;
+  uint32 play_count = 10;
+  uint32 copy_count = 11;
+  string published_at = 12;
+}
+message PublishGameRequest { string game_id = 1; string description = 2; string subject = 3; uint32 grade = 4; }
+message PublishGameResponse { string submission_id = 1; string status = 2; }
+message ListPublicGamesRequest { string family = 1; string subject = 2; uint32 grade = 3; string query = 4; uint32 limit = 5; uint32 offset = 6; }
+message ListPublicGamesResponse { repeated PublicGame games = 1; uint32 total = 2; }
+message GetPublicGameRequest { string slug = 1; }
+message GetPublicGameResponse { PublicGame game = 1; string content = 2; string meta_json = 3; }
+message CopyPublicGameRequest { string slug = 1; }
+message CopyPublicGameResponse { string game_id = 1; }
+
+message UploadAssetRequest { bytes data = 1; string mime = 2; string purpose = 3; }
+message UploadAssetResponse { string url = 1; }
+
+message GetSettingsRequest {}
+message GetSettingsResponse { string settings_json = 1; } // { liveFreePlayers, livePricePerPlayer, maxLivePlayers, codeEnabled, enabled }
+
+// ---------- AI ----------
+
+message TemplateBrief {
+  string id = 1; string name = 2; string family = 3; repeated string accepts = 4; repeated string modes = 5;
+  string players = 6; repeated string levels = 7; uint32 min_minutes = 8; uint32 max_minutes = 9; string tagline = 10;
+}
+message BriefRequest {
+  string request = 1;          // lời thầy cô
+  string context_json = 2;     // { device: projector|phones|none, minutes, grade, subject, teams, students }
+  repeated TemplateBrief catalog = 3; // FE đã lọc theo luật cứng
+  string sources_json = 4;     // tóm tắt nguồn đã đính (để AI biết dạng nội dung có sẵn)
+}
+message Suggestion { string template_id = 1; string reason = 2; string config_json = 3; string title = 4; }
+message BriefResponse { repeated Suggestion suggestions = 1; string title = 2; string compose_json = 3; } // compose_json: gợi ý tham số soạn (số câu, dạng, mức)
+
+message VerifyRequest { string items_json = 1; string context_json = 2; }
+message VerifyResult { string item_id = 1; bool ok = 2; string fixed_item_json = 3; string note = 4; }
+message VerifyResponse { repeated VerifyResult results = 1; }
+
+message AdaptRequest { string items_json = 1; repeated string target_kinds = 2; string template_id = 3; string context_json = 4; }
+message AdaptResponse { string items_json = 1; repeated string changed_ids = 2; string note = 3; }
+
+message PatchRequest {
+  string instruction = 1;
+  string items_json = 2;
+  string extras_json = 3;
+  string config_json = 4;
+  string skin_json = 5;
+  string manifest_json = 6;
+  string context_json = 7;
+}
+message PatchResponse {
+  string items_ops_json = 1;   // [{ op: add|update|remove|move, id?, index?, item? }]
+  string extras_json = 2;      // rỗng = không đổi
+  string config_patch_json = 3;
+  string skin_patch_json = 4;
+  string message = 5;          // một câu trả lời cho thầy cô
+}
+
+message ImageRequest { string prompt = 1; string purpose = 2; string aspect = 3; bool transparent = 4; string style = 5; }
+message ImageResponse { string url = 1; }
+
+message GradeRequest { string items_json = 1; string responses_json = 2; } // responses: [{ itemId, playerId, response }]
+message GradeResponse { string results_json = 1; } // [{ itemId, playerId, score, correct, feedback }]
+
+message ReviewRequest { string report_json = 1; string items_json = 2; }
+message ReviewResponse { string summary = 1; string reteach_json = 2; string suggested_items_json = 3; }
+
+// SSE (POST JSON, trả text/event-stream, cùng cách soạn đề), RequireAuth + quota:
+//   /api/games/ai/compose  { request, templateId, accepts[], count, levels, sources:{ sgkLessonIds[], documentIds[], text, libraryIds[] }, grade, subject }
+//      event: progress { stage, message } | item { item: GameItemJSON } | done { title, items[], notes } | error { code, message }
+//   /api/games/ai/skin     { instruction, templateId, manifest, current }
+//      event: progress | skin { skin } | image { key, url } | done { skin } | error
+//   /api/games/ai/code     { description, baseTemplateId?, baseHtml?, baseManifest?, previousHtml?, playtest?: { errors[], failures[] }, sdkDoc? }
+//      event: progress | delta { text } | done { html, manifest } | error
