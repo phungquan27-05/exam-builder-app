@@ -5,15 +5,25 @@ module.exports = function withGoogleCallback(config) {
     const appDelegate = mod.modResults;
     if (appDelegate.contents.includes('GIDSignIn.sharedInstance.handle(url)')) return mod;
 
-    // Expo forwards the iOS scene's URL event through this AppDelegate method.
-    const openURL = /(^[ \t]*open url: URL,\r?\n[ \t]*options: \[UIApplication\.OpenURLOptionsKey: Any\] = \[:\]\s*\) -> Bool \{\r?\n)/m;
-    if (appDelegate.language !== 'swift' || !openURL.test(appDelegate.contents)) {
-      throw new Error('Không tìm thấy hàm xử lý URL trong AppDelegate của Expo.');
+    const declaration = /^class AppDelegate: ExpoAppDelegate\b[^\n{]*\{\r?\n/m;
+    if (appDelegate.language !== 'swift' || !declaration.test(appDelegate.contents)) {
+      throw new Error('Không tìm thấy lớp AppDelegate của Expo.');
     }
 
+    // Expo forwards scene URL events to AppDelegate on SDK 58.
+    const openURL = `  public override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    if GIDSignIn.sharedInstance.handle(url) { return true }
+    return super.application(app, open: url, options: options)
+  }
+
+`;
     appDelegate.contents = `import GoogleSignIn\n${appDelegate.contents.replace(
-      openURL,
-      '$1    if GIDSignIn.sharedInstance.handle(url) { return true }\n',
+      declaration,
+      (line) => `${line}${openURL}`,
     )}`;
     return mod;
   });

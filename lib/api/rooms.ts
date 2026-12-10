@@ -1,4 +1,3 @@
-import { MOBILE_API_ENABLED } from '@/lib/config';
 import { requestJson } from './client';
 import type { RoomContent, RoomMode, RoomSettings } from './roomTypes';
 
@@ -202,9 +201,6 @@ export interface RoomWorkspace {
 }
 
 export async function getRoomWorkspace(signal?: AbortSignal): Promise<RoomWorkspace> {
-  if (MOBILE_API_ENABLED) {
-    return requestJson<RoomWorkspace>('GET', '/rooms/workspace', undefined, { signal });
-  }
   const [rooms, sets, classes] = await Promise.all([listRooms(signal), listRoomSets(signal), listRoomClasses(signal)]);
   return { ...rooms, rooms: rooms.rooms ?? [], sets: sets.sets ?? [], classes: classes.classes ?? [] };
 }

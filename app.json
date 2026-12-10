@@ -43,8 +43,7 @@
         }
       ],
       "expo-secure-store",
-      "expo-font",
-      ["expo-build-properties", { "ios": { "enableSceneSupport": true } }]
+      "expo-font"
     ]
   }
 }

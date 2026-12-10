@@ -8,15 +8,16 @@ import { cn } from '@/lib/utils';
 import { ScanAnimation } from './ScanAnimation';
 
 const tabs = {
-  index: { label: 'Phòng thi', icon: DoorOpen, path: '/' },
-  grading: { label: 'Chấm bài', icon: ClipboardCheck, path: '/grading' },
-  games: { label: 'Phân tích', icon: Gamepad2, path: '/games' },
-  profile: { label: 'Hồ sơ', icon: UserRound, path: '/profile' },
+  index: { label: 'Phòng thi', icon: DoorOpen },
+  grading: { label: 'Chấm bài', icon: ClipboardCheck },
+  games: { label: 'Phân tích', icon: Gamepad2 },
+  profile: { label: 'Hồ sơ', icon: UserRound },
 } as const;
 
-export function MainTabBar({ state, navigation }: {
+export function MainTabBar({ state, emitter, navigateToTab }: {
   state: { index: number; routes: readonly { key: string; name: string }[] };
-  navigation: { emit: (event: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } };
+  emitter: { emit: (event: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } };
+  navigateToTab: (routeKey: string) => void;
 }) {
   const insets = useSafeAreaInsets();
 
@@ -32,8 +33,8 @@ export function MainTabBar({ state, navigation }: {
         className="flex-1 items-center justify-center gap-1.5 rounded-lg px-0.5 py-1.5 active:bg-muted web:focus-visible:outline-ring"
         onPress={() => {
           if (!route) return;
-          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!selected && !event.defaultPrevented) router.navigate(item.path);
+          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!selected && !event.defaultPrevented) navigateToTab(route.key);
         }}
       >
         <View className={cn('h-7 w-11 items-center justify-center rounded-full', selected && 'bg-accent')}>

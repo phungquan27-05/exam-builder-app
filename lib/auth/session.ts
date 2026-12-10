@@ -1,4 +1,4 @@
-import { API_ROOT, MOBILE_API_ENABLED } from '@/lib/config';
+import { API_ORIGIN, API_ROOT } from '@/lib/config';
 import { sessionStorage } from './storage';
 
 export interface AuthUser {
@@ -19,8 +19,7 @@ export interface AuthSession {
 }
 
 type Snapshot = { ready: boolean; user: AuthUser | null };
-const sessionScope = MOBILE_API_ENABLED ? API_ROOT : API_ROOT.slice(0, -'/api'.length);
-const key = `exam-builder-session.${sessionScope.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+const key = `exam-builder-session.${API_ORIGIN.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
 const listeners = new Set<() => void>();
 let snapshot: Snapshot = { ready: false, user: null };
 let session: AuthSession | null = null;
