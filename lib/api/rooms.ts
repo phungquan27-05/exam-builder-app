@@ -175,8 +175,8 @@ export interface RoomDetail {
   fee?: RoomFee;
 }
 
-export const listRooms = (signal?: AbortSignal) =>
-  requestJson<{ rooms: Room[]; total: number; serverNow: string }>('GET', '/rooms?limit=200', undefined, { signal });
+export const listRooms = (signal?: AbortSignal, limit = 200) =>
+  requestJson<{ rooms: Room[]; total: number; serverNow: string }>('GET', `/rooms?limit=${limit}`, undefined, { signal });
 export const listRoomSets = (signal?: AbortSignal) =>
   requestJson<{ sets: RoomSetSummary[]; total: number }>('GET', '/room-sets?limit=200', undefined, { signal });
 export const getRoomSet = (id: string, signal?: AbortSignal) =>

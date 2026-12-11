@@ -40,9 +40,9 @@ const buttonVariants = cva(
         link: '',
       },
       size: {
-        default: cn('h-11 px-4 py-2 sm:h-11', Platform.select({ web: 'has-[>svg]:px-3' })),
-        sm: cn('h-11 gap-1.5 rounded-md px-3 sm:h-11', Platform.select({ web: 'has-[>svg]:px-2.5' })),
-        lg: cn('h-11 rounded-md px-6 sm:h-11', Platform.select({ web: 'has-[>svg]:px-4' })),
+        default: cn('h-[50px] rounded-xl px-4 py-2 sm:h-[50px]', Platform.select({ web: 'has-[>svg]:px-3.5' })),
+        sm: cn('h-10 gap-1.5 rounded-xl px-3 sm:h-10', Platform.select({ web: 'has-[>svg]:px-2.5' })),
+        lg: cn('h-[50px] rounded-xl px-6 sm:h-[50px]', Platform.select({ web: 'has-[>svg]:px-4' })),
         icon: 'size-11',
       },
     },
@@ -55,7 +55,7 @@ const buttonVariants = cva(
 
 const buttonTextVariants = cva(
   cn(
-    'text-foreground text-sm font-body-medium',
+    'text-foreground text-[14.5px] leading-5 font-body-medium',
     Platform.select({ web: 'pointer-events-none transition-colors' })
   ),
   {
@@ -76,7 +76,7 @@ const buttonTextVariants = cva(
       },
       size: {
         default: '',
-        sm: '',
+        sm: 'text-[13px]',
         lg: '',
         icon: '',
       },

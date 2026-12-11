@@ -2,13 +2,13 @@ import { router } from 'expo-router';
 import { Gamepad2, MonitorPlay, Radio, ScanLine, Send } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Action } from '@/components/common/Form';
-import { PageTitle, Screen } from '@/components/common/Screen';
+import { BackButton, PageTitle, Screen } from '@/components/common/Screen';
 import { Empty, Notice, ResourceState, Row, Rows, StatusPill } from '@/components/common/Surface';
 import { useRefreshOnFocus, useResource } from '@/hooks/useResource';
 import { formatApiError } from '@/lib/api/client';
 import { listGameSessions } from '@/lib/api/games';
 import { SessionMode, type Session } from '@/lib/api/gen/game/v1/game_pb';
-import { useSessionUser } from '@/lib/auth/useSessionUser';
+import { TeacherGate } from '@/components/common/TeacherGate';
 import { readAssignSettings } from '../assign/settings';
 import { MODE_LABEL, shortDate, statusView } from './labels';
 
@@ -21,16 +21,7 @@ const icons = {
 };
 
 export function SessionsPage() {
-  const { user, ready } = useSessionUser();
-  if (user) return <Sessions key={user.id} />;
-  return <Screen>
-    <PageTitle title="Phân tích trò chơi" description="Theo dõi kết quả theo lượt chơi, câu hỏi và học sinh." />
-    {ready ? <Empty icon={Gamepad2} title="Xem báo cáo của lớp" description="Đăng nhập để xem kết quả các trò chơi đã tổ chức hoặc giao cho học sinh."
-      action="Đăng nhập" onPress={() => router.push('/login')} /> : <ResourceState loading error="" retry={() => {}} />}
-    <Rows>
-      <Row icon={ScanLine} title="Tham gia trò chơi" description="Quét mã trò chơi thầy cô đã gửi" onPress={() => router.push('/scan')} last />
-    </Rows>
-  </Screen>;
+  return <TeacherGate detail title="Phân tích trò chơi" description="Đăng nhập để xem báo cáo hoạt động của lớp."><Sessions /></TeacherGate>;
 }
 
 function Sessions() {
@@ -66,7 +57,8 @@ function Sessions() {
     }
   }
 
-  return <Screen refresh={refresh} refreshing={loading && Boolean(data)}>
+  return <Screen detail refresh={refresh} refreshing={loading && Boolean(data)}>
+    <BackButton label="Quay lại" />
     <PageTitle title="Phân tích trò chơi" description="Kết quả trình chiếu, phòng trực tiếp, thẻ giấy và bài đã giao." />
     <ResourceState loading={loading && !data} error={error} retry={refresh} />
     {data && (sessions.length ? <Rows>

@@ -20,7 +20,7 @@ function Alert({
   return (
     <TextClassContext.Provider
       value={cn(
-        'text-sm text-foreground',
+        'text-[13px] leading-[19px] text-foreground',
         variant === 'destructive' && 'text-destructive'
       )}>
       <View
@@ -62,7 +62,7 @@ function AlertDescription({
   return (
     <Text
       className={cn(
-        'text-muted-foreground ml-0.5 pb-1.5 pl-6 text-sm leading-relaxed',
+        'text-muted-foreground ml-0.5 pb-1.5 pl-6 text-[13px] leading-[19px]',
         textClass?.includes('text-destructive') && 'text-destructive/90',
         className
       )}

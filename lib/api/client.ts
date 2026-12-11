@@ -23,10 +23,11 @@ async function send(path: string, init: RequestInit, token: string | null) {
   }
 }
 
-async function request<T>(path: string, init: RequestInit, auth: boolean): Promise<T> {
-  const token = auth ? await sessionAccessToken() : null;
+async function request<T>(path: string, init: RequestInit, { auth = true, accessToken }: Options): Promise<T> {
+  const accountAuth = auth && accessToken === undefined;
+  const token = accountAuth ? await sessionAccessToken() : accessToken ?? null;
   let response = await send(path, init, token);
-  if (response.status === 401 && token && !init.signal?.aborted) {
+  if (response.status === 401 && accountAuth && token && !init.signal?.aborted) {
     const fresh = await sessionAccessToken(token);
     if (fresh && fresh !== token) response = await send(path, init, fresh);
   }
@@ -42,15 +43,15 @@ async function request<T>(path: string, init: RequestInit, auth: boolean): Promi
   return data as T;
 }
 
-type Options = { auth?: boolean; signal?: AbortSignal };
-export function requestJson<T>(method: string, path: string, body?: unknown, { auth = true, signal }: Options = {}) {
+type Options = { auth?: boolean; accessToken?: string; signal?: AbortSignal };
+export function requestJson<T>(method: string, path: string, body?: unknown, options: Options = {}) {
   return request<T>(path, {
     method,
-    signal,
+    signal: options.signal,
     ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
-  }, auth);
+  }, options);
 }
 
-export function postForm<T>(path: string, body: FormData, { auth = true, signal }: Options = {}) {
-  return request<T>(path, { method: 'POST', body, signal }, auth);
+export function postForm<T>(path: string, body: FormData, options: Options = {}) {
+  return request<T>(path, { method: 'POST', body, signal: options.signal }, options);
 }

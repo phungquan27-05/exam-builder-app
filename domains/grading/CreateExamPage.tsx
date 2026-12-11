@@ -64,7 +64,7 @@ function ExamForm() {
     <View className="gap-2">
       <Field label="Đáp án từng mã đề" value={keys} onChangeText={setKeys} placeholder="101: ABCD…"
         multiline textAlignVertical="top" autoCapitalize="characters" autoCorrect={false} editable={!saving} className="min-h-32 py-3" />
-      <Text className="text-[13px] leading-5 text-subtle">Mỗi mã đề một dòng. Ví dụ với đề 4 câu, nhập 101: ABCD.</Text>
+      <Text className="text-[12.5px] leading-[18px] text-subtle">Mỗi mã đề một dòng. Ví dụ với đề 4 câu, nhập 101: ABCD.</Text>
     </View>
     {error ? <Notice error>{error}</Notice> : null}
     <Action disabled={saving} onPress={() => void submit()}>{saving ? 'Đang tạo kỳ thi…' : 'Tạo kỳ thi'}</Action>

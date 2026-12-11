@@ -1,0 +1,385 @@
+// Nguồn chuẩn của tệp này nằm ở repo backend antooo5113/exam-builder: proto/notification/v1/notification.proto.
+// FE và ops chép nguyên văn sang proto/notification/v1/notification.proto; sửa ở backend trước rồi chép lại và sinh mã.
+syntax = "proto3";
+package notification.v1;
+option go_package = "github.com/antooo5113/exam-builder/internal/gen/notification/v1;notificationv1";
+
+// NotificationService: hộp thông báo và đăng ký nhận push (FCM) của người dùng đang đăng nhập (docs/notifications.md).
+service NotificationService {
+  // Cấu hình Firebase công khai để trình duyệt đăng ký push, kèm trạng thái của trình duyệt này (theo fid).
+  rpc GetPushConfig(GetPushConfigRequest) returns (GetPushConfigResponse);
+  rpc RegisterDevice(RegisterDeviceRequest) returns (RegisterDeviceResponse);
+  rpc UnregisterDevice(UnregisterDeviceRequest) returns (UnregisterDeviceResponse);
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+  rpc CountUnread(CountUnreadRequest) returns (CountUnreadResponse);
+  // Đánh dấu đã đọc; ids rỗng là tất cả.
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
+  rpc GetPreferences(GetPreferencesRequest) returns (GetPreferencesResponse);
+  rpc UpdatePreferences(UpdatePreferencesRequest) returns (UpdatePreferencesResponse);
+}
+
+// PushEventService: service worker / trang báo sự kiện của một lần push (đã hiện, đã bấm, đã xem). Không cần đăng nhập,
+// mã sự kiện có chữ ký nên chỉ ghi được cho đúng lần gửi đó.
+service PushEventService {
+  rpc Report(ReportRequest) returns (ReportResponse);
+}
+
+message Notification {
+  string id = 1;
+  string kind = 2;
+  string category = 3;
+  string title = 4;
+  string body = 5;
+  // Đường dẫn trong site, bắt đầu bằng "/"; rỗng là không có trang riêng.
+  string link = 6;
+  string image = 7;
+  int64 created_at_ms = 8;
+  bool read = 9;
+}
+
+message GetPushConfigRequest {
+  // fid hiện có của trình duyệt (nếu đã đăng ký) để biết còn nhận push không.
+  string fid = 1;
+}
+message GetPushConfigResponse {
+  bool enabled = 1;
+  string api_key = 2;
+  string project_id = 3;
+  string app_id = 4;
+  string sender_id = 5;
+  string vapid_key = 6;
+  bool device_active = 7;
+}
+
+message RegisterDeviceRequest {
+  string fid = 1;
+  string browser = 2;
+  string os = 3;
+  bool standalone = 4;
+  string user_agent = 5;
+}
+message RegisterDeviceResponse {}
+
+message UnregisterDeviceRequest {
+  string fid = 1;
+}
+message UnregisterDeviceResponse {}
+
+enum NotificationReadFilter {
+  NOTIFICATION_READ_FILTER_ALL = 0;
+  NOTIFICATION_READ_FILTER_UNREAD = 1;
+  NOTIFICATION_READ_FILTER_READ = 2;
+}
+
+message ListNotificationsRequest {
+  string cursor = 1;
+  int32 limit = 2;
+  NotificationReadFilter read_filter = 3;
+}
+message ListNotificationsResponse {
+  repeated Notification items = 1;
+  string next_cursor = 2;
+  int32 unread = 3;
+}
+
+message CountUnreadRequest {}
+message CountUnreadResponse {
+  // Tối đa 100 (FE hiện "99+").
+  int32 unread = 1;
+}
+
+message MarkReadRequest {
+  repeated string ids = 1;
+  // clicked: người dùng bấm mở thông báo (không chỉ đánh dấu đã đọc).
+  bool clicked = 2;
+}
+message MarkReadResponse {
+  int32 unread = 1;
+}
+
+message CategoryPreference {
+  string category = 1;
+  string label = 2;
+  bool enabled = 3;
+}
+message GetPreferencesRequest {}
+message GetPreferencesResponse {
+  repeated CategoryPreference categories = 1;
+}
+message UpdatePreferencesRequest {
+  repeated CategoryPreference categories = 1;
+}
+message UpdatePreferencesResponse {
+  repeated CategoryPreference categories = 1;
+}
+
+message ReportRequest {
+  string token = 1;
+  // shown | clicked | read
+  string event = 2;
+}
+message ReportResponse {}
+
+// NotificationAdminService: ops /notifications, chỉ admin.
+service NotificationAdminService {
+  rpc GetOverview(GetOverviewRequest) returns (GetOverviewResponse);
+  rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
+  rpc GetStats(GetStatsRequest) returns (GetStatsResponse);
+  rpc ListNotifications(AdminListNotificationsRequest) returns (AdminListNotificationsResponse);
+  rpc LookupUser(LookupUserRequest) returns (LookupUserResponse);
+  rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse);
+  // Gửi một tin thử tới các thiết bị của chính admin đang gọi; validate_only chỉ cho FCM kiểm, không giao.
+  rpc SendTest(SendTestRequest) returns (SendTestResponse);
+  rpc ListCampaigns(ListCampaignsRequest) returns (ListCampaignsResponse);
+  rpc SaveCampaign(SaveCampaignRequest) returns (SaveCampaignResponse);
+  rpc GetCampaignAudience(GetCampaignAudienceRequest) returns (GetCampaignAudienceResponse);
+  // Gửi chiến dịch cho riêng admin đang gọi để xem trước; bắt buộc trước khi gửi thật.
+  rpc SendCampaignTest(SendCampaignTestRequest) returns (SendCampaignTestResponse);
+  rpc StartCampaign(StartCampaignRequest) returns (StartCampaignResponse);
+  rpc CancelCampaign(CancelCampaignRequest) returns (CancelCampaignResponse);
+}
+
+message Settings {
+  bool push_enabled = 1;
+  repeated string disabled_kinds = 2;
+  // "HH:MM" giờ Việt Nam; tin không gấp tới giờ này thì dời sang quiet_end.
+  string quiet_start = 3;
+  string quiet_end = 4;
+  int32 max_per_hour = 5;
+  int32 stale_days = 6;
+  int32 keep_days = 7;
+  int64 updated_at_ms = 8;
+  string updated_by = 9;
+}
+
+message KindInfo {
+  string kind = 1;
+  string category = 2;
+  string label = 3;
+  bool enabled = 4;
+  int64 ttl_seconds = 5;
+  string urgency = 6;
+  bool quiet = 7;
+}
+
+message Counter {
+  string key = 1;
+  int64 count = 2;
+}
+
+message GetOverviewRequest {}
+message GetOverviewResponse {
+  bool push_ready = 1;
+  string project_id = 2;
+  string environment = 3;
+  repeated string allowed_emails = 4;
+  bool require_allowlist = 5;
+  Settings settings = 6;
+  int64 paused_until_ms = 7;
+  int64 queue_pending = 8;
+  int64 queue_due = 9;
+  int64 oldest_due_ms = 10;
+  int64 devices_active = 11;
+  int64 users_with_devices = 12;
+  repeated Counter devices_by_browser = 13;
+  int64 devices_standalone = 14;
+  repeated KindInfo kinds = 15;
+  // 24 giờ gần nhất.
+  int64 created_24h = 16;
+  int64 sent_24h = 17;
+  int64 failed_24h = 18;
+  int64 shown_24h = 19;
+  int64 clicked_24h = 20;
+  int64 skipped_24h = 21;
+  repeated Counter opted_out_by_category = 22;
+  string site_url = 23;
+}
+
+message UpdateSettingsRequest {
+  Settings settings = 1;
+}
+message UpdateSettingsResponse {
+  Settings settings = 1;
+}
+
+message KindStat {
+  string kind = 1;
+  int64 created = 2;
+  int64 pushed = 3;
+  int64 skipped = 4;
+  int64 deliveries_sent = 5;
+  int64 deliveries_failed = 6;
+  int64 shown = 7;
+  int64 clicked = 8;
+  int64 read = 9;
+}
+message DayStat {
+  string day = 1;
+  int64 created = 2;
+  int64 deliveries_sent = 3;
+  int64 deliveries_failed = 4;
+  int64 shown = 5;
+  int64 clicked = 6;
+}
+message DeliveryFailure {
+  int64 at_ms = 1;
+  string kind = 2;
+  string user_email = 3;
+  string browser = 4;
+  string error_code = 5;
+  string error_message = 6;
+}
+message GetStatsRequest {
+  int32 days = 1;
+}
+message GetStatsResponse {
+  repeated KindStat kinds = 1;
+  repeated DayStat days = 2;
+  repeated Counter skip_reasons = 3;
+  repeated Counter error_codes = 4;
+  repeated DeliveryFailure recent_failures = 5;
+}
+
+message Delivery {
+  string device_id = 1;
+  string browser = 2;
+  string os = 3;
+  string status = 4;
+  string error_code = 5;
+  string error_message = 6;
+  int64 created_at_ms = 7;
+  int64 shown_at_ms = 8;
+  int64 clicked_at_ms = 9;
+}
+message AdminNotification {
+  Notification notification = 1;
+  string user_id = 2;
+  string user_email = 3;
+  string push_state = 4;
+  string push_reason = 5;
+  int32 push_attempts = 6;
+  int64 pushed_at_ms = 7;
+  int64 expires_at_ms = 8;
+  int64 clicked_at_ms = 9;
+  repeated Delivery deliveries = 10;
+  string campaign_id = 11;
+}
+message AdminListNotificationsRequest {
+  string email = 1;
+  string kind = 2;
+  string push_state = 3;
+  int32 limit = 4;
+  string cursor = 5;
+}
+message AdminListNotificationsResponse {
+  repeated AdminNotification items = 1;
+  string next_cursor = 2;
+}
+
+message DeviceInfo {
+  string id = 1;
+  string browser = 2;
+  string os = 3;
+  bool standalone = 4;
+  string user_agent = 5;
+  int64 created_at_ms = 6;
+  int64 seen_at_ms = 7;
+  int64 last_success_at_ms = 8;
+  int64 last_failure_at_ms = 9;
+  int32 failure_count = 10;
+  string last_error = 11;
+  int64 revoked_at_ms = 12;
+  string revoked_reason = 13;
+  string app_id = 14;
+}
+message LookupUserRequest {
+  string email = 1;
+}
+message LookupUserResponse {
+  string user_id = 1;
+  string email = 2;
+  string display_name = 3;
+  repeated CategoryPreference categories = 4;
+  repeated DeviceInfo devices = 5;
+  repeated AdminNotification notifications = 6;
+  int32 unread = 7;
+  bool push_allowed = 8;
+}
+
+message RevokeDeviceRequest {
+  string id = 1;
+}
+message RevokeDeviceResponse {}
+
+message SendTestRequest {
+  bool validate_only = 1;
+}
+message SendTestResponse {
+  string notification_id = 1;
+  int32 devices = 2;
+  repeated Delivery results = 3;
+}
+
+message Campaign {
+  string id = 1;
+  string title = 2;
+  string body = 3;
+  string link = 4;
+  string image = 5;
+  string status = 6;
+  int32 audience = 7;
+  int64 created_at_ms = 8;
+  int64 updated_at_ms = 9;
+  int64 started_at_ms = 10;
+  int64 finished_at_ms = 11;
+  int64 test_sent_at_ms = 12;
+  string created_by = 13;
+  string started_by = 14;
+  int64 notifications = 15;
+  int64 deliveries_sent = 16;
+  int64 shown = 17;
+  int64 clicked = 18;
+}
+message ListCampaignsRequest {}
+message ListCampaignsResponse {
+  repeated Campaign campaigns = 1;
+}
+message SaveCampaignRequest {
+  // Rỗng là tạo mới; chỉ sửa được chiến dịch nháp.
+  string id = 1;
+  string title = 2;
+  string body = 3;
+  string link = 4;
+  string image = 5;
+}
+message SaveCampaignResponse {
+  Campaign campaign = 1;
+}
+message GetCampaignAudienceRequest {}
+message GetCampaignAudienceResponse {
+  // Người đã bật nhóm "Sự kiện, khuyến mãi".
+  int64 opted_in = 1;
+  // Trong số đó, người có ít nhất một thiết bị nhận push.
+  int64 with_devices = 2;
+}
+message SendCampaignTestRequest {
+  string id = 1;
+}
+message SendCampaignTestResponse {
+  Campaign campaign = 1;
+  int32 devices = 2;
+}
+message StartCampaignRequest {
+  string id = 1;
+  // Phải gõ đúng số người nhận đang hiện, tránh bấm nhầm.
+  int64 confirm_audience = 2;
+}
+message StartCampaignResponse {
+  Campaign campaign = 1;
+}
+message CancelCampaignRequest {
+  string id = 1;
+}
+message CancelCampaignResponse {
+  Campaign campaign = 1;
+}

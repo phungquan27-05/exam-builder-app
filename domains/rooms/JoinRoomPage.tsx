@@ -7,13 +7,16 @@ import { Notice } from '@/components/common/Surface';
 import { formatApiError } from '@/lib/api/client';
 import { STUDENT_ORIGIN } from '@/lib/config';
 import { roomLink } from '@/lib/web';
+import { cleanRoomCode } from './roomCode';
 
 const options = [
   { label: 'Phòng thi', value: 'room' }, { label: 'Trò chơi', value: 'game' },
 ] as const;
 
-export function JoinRoomPage() {
-  const [mode, setMode] = useState<typeof options[number]['value']>('room');
+type Mode = typeof options[number]['value'];
+
+export function JoinRoomPage({ initialMode = 'room' }: { initialMode?: Mode }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
 
@@ -32,7 +35,7 @@ export function JoinRoomPage() {
     <PageTitle title="Tham gia bằng mã" description="Nhập mã 6 ký tự thầy cô đã gửi." />
     <Segmented label="Nơi tham gia" value={mode} options={options} onChange={setMode} />
     <Field label={mode === 'room' ? 'Mã phòng thi' : 'Mã trò chơi'} value={code} autoCapitalize="characters" autoCorrect={false}
-      onChangeText={(text) => setCode(text.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+      onChangeText={(text) => setCode(cleanRoomCode(text))}
       onSubmitEditing={() => void join()} returnKeyType="go" />
     {error ? <Notice error>{error}</Notice> : null}
     <Action disabled={code.length !== 6} onPress={() => void join()}>Tham gia</Action>

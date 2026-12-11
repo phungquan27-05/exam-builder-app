@@ -5,3 +5,5 @@ export const sessionStorage = {
   set: SecureStore.setItemAsync,
   remove: SecureStore.deleteItemAsync,
 };
+
+export const preferenceStorage = sessionStorage;

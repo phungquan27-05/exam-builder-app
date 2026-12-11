@@ -1,43 +1,27 @@
 import lottie from 'lottie-web/build/player/lottie_light';
-import { Scan } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import animation from '@/assets/qr-scan.json';
+import { ScanGlyph } from './ScanGlyph';
 
-export function ScanAnimation() {
+export function ScanAnimation({ reducedMotion }: { reducedMotion: boolean }) {
   const overlay = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!overlay.current) return;
-
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (reducedMotion || !overlay.current) return;
     const player = lottie.loadAnimation({
       container: overlay.current,
       renderer: 'svg',
       animationData: animation,
-      autoplay: false,
+      autoplay: true,
       loop: true,
     });
-
-    function syncPlayback() {
-      if (preference.matches) {
-        player.goToAndStop(0, true);
-      } else {
-        player.play();
-      }
-    }
-
-    syncPlayback();
-    preference.addEventListener('change', syncPlayback);
-    return () => {
-      preference.removeEventListener('change', syncPlayback);
-      player.destroy();
-    };
-  }, []);
+    return () => player.destroy();
+  }, [reducedMotion]);
 
   return (
-    <div aria-hidden style={{ position: 'relative', width: 26, height: 26, pointerEvents: 'none' }}>
-      <Scan color="#fff" size={26} strokeWidth={1.8} />
-      <div ref={overlay} style={{ position: 'absolute', inset: 0 }} />
+    <div aria-hidden style={{ position: 'relative', width: 32, height: 32, pointerEvents: 'none' }}>
+      <ScanGlyph hideCorners={!reducedMotion} />
+      {!reducedMotion ? <div ref={overlay} data-testid="qr-scan-sweep" style={{ position: 'absolute', inset: 0 }} /> : null}
     </div>
   );
 }

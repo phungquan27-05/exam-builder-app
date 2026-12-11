@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { Platform, TurboModuleRegistry } from 'react-native';
 import { getAuthProviders, loginWithGoogleToken } from './api';
+import type { AppRole } from './role';
 
 const iosClientId = Constants.expoConfig?.extra?.googleIosClientId as string | undefined;
 
@@ -8,7 +9,7 @@ const iosClientId = Constants.expoConfig?.extra?.googleIosClientId as string | u
 export const supportsGoogleSignIn = (Platform.OS === 'android' || (Platform.OS === 'ios' && Boolean(iosClientId))) &&
   TurboModuleRegistry.get('NitroModules') !== null;
 
-export async function signInWithGoogle(signal: AbortSignal): Promise<boolean> {
+export async function signInWithGoogle(role: AppRole, signal: AbortSignal): Promise<boolean> {
   if (!supportsGoogleSignIn) return false;
 
   const { googleClientId } = await getAuthProviders(signal);
@@ -42,7 +43,7 @@ export async function signInWithGoogle(signal: AbortSignal): Promise<boolean> {
     throw new Error('Google chưa hoàn tất đăng nhập. Hãy thử lại.');
   }
 
-  await loginWithGoogleToken(idToken, signal);
+  await loginWithGoogleToken(idToken, role, signal);
   return !signal.aborted;
 }
 

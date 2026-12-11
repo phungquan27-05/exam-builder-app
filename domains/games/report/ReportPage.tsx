@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Action } from '@/components/common/Form';
 import { BackButton, PageTitle, Screen } from '@/components/common/Screen';
-import { Segmented } from '@/components/common/Segmented';
+import { Segmented, SegmentedPanel } from '@/components/common/Segmented';
 import { Empty, ResourceState, Row, Rows, Stats, StatusPill } from '@/components/common/Surface';
 import { TeacherGate } from '@/components/common/TeacherGate';
 import { Progress } from '@/components/ui/progress';
@@ -55,32 +55,34 @@ function Report({ id }: { id: string }) {
           onPress={() => { setSection('questions'); setExpanded(model.hardest?.id ?? ''); }} />
       </Rows> : null}
       <Segmented label="Chi tiết báo cáo" value={section} options={sections} onChange={(value) => { setSection(value); setExpanded(''); }} />
-      {section === 'questions' && (model.items.length ? <Rows>{model.items.map((item, index) => {
-        const open = expanded === item.id;
-        return <View key={item.id}>
-          <Row title={`Câu ${item.no}`} description={item.text || 'Câu hỏi'}
-            trailing={<StatusPill label={percent(item.rate)} tone={item.rate !== null && item.rate < 0.5 ? 'warn' : 'muted'} />}
-            last={index === model.items.length - 1 && !open} onPress={() => setExpanded(open ? '' : item.id)} />
-          {open ? <View className="gap-3 border-b border-border bg-muted p-4">
-            <Text className="text-sm">{item.correct}/{item.answered} lượt trả lời đúng</Text>
-            <Progress value={Math.round((item.rate ?? 0) * 100)} accessibilityLabel="Tỉ lệ trả lời đúng" />
-            {item.answerText ? <Text className="text-sm text-secondaryText">Đáp án: {item.answerText}</Text> : null}
-            {item.choices.map((choice) => <View key={choice.key} className="flex-row items-start justify-between gap-3">
-              <Text className="flex-1 text-sm" numberOfLines={3}>{choice.label}</Text>
-              <StatusPill label={`${choice.count} lượt`} tone={choice.correct ? 'done' : 'muted'} />
-            </View>)}
-          </View> : null}
-        </View>;
-      })}</Rows> : <Empty icon={Gamepad2} title="Chưa có số liệu câu hỏi" description="Kết quả sẽ hiện khi có câu trả lời." />)}
-      {section === 'players' && (model.players.length ? <Rows>{model.players.map((player, index) => (
-        <Row key={player.id} icon={Users} title={player.name}
-          description={`${player.correct}/${player.answered} câu đúng · ${formatScore(player.score)} điểm`}
-          trailing={<StatusPill label={needingHelp.has(player.id) ? 'Cần hỗ trợ' : percent(player.rate)} tone={needingHelp.has(player.id) ? 'warn' : 'muted'} />}
-          last={index === model.players.length - 1} />
-      ))}</Rows> : <Empty icon={Users} title="Chưa có học sinh" description="Lượt chơi chưa ghi nhận kết quả cá nhân." />)}
-      {section === 'teams' && (model.teams.length ? <Rows>{model.teams.map((team, index) => (
-        <Row key={team.id} icon={Users} title={team.name} description={`${formatScore(team.score)} điểm`} last={index === model.teams.length - 1} />
-      ))}</Rows> : <Empty icon={Users} title="Chưa có đội chơi" description="Điểm theo đội sẽ xuất hiện nếu lượt chơi có chia đội." />)}
+      <SegmentedPanel activeKey={section} index={sections.findIndex((item) => item.value === section)}>
+        {section === 'questions' && (model.items.length ? <Rows>{model.items.map((item, index) => {
+          const open = expanded === item.id;
+          return <View key={item.id}>
+            <Row title={`Câu ${item.no}`} description={item.text || 'Câu hỏi'}
+              trailing={<StatusPill label={percent(item.rate)} tone={item.rate !== null && item.rate < 0.5 ? 'warn' : 'muted'} />}
+              last={index === model.items.length - 1 && !open} onPress={() => setExpanded(open ? '' : item.id)} />
+            {open ? <View className="gap-3 border-b border-border bg-muted p-4">
+              <Text className="text-sm">{item.correct}/{item.answered} lượt trả lời đúng</Text>
+              <Progress value={Math.round((item.rate ?? 0) * 100)} accessibilityLabel="Tỉ lệ trả lời đúng" />
+              {item.answerText ? <Text className="text-sm text-secondaryText">Đáp án: {item.answerText}</Text> : null}
+              {item.choices.map((choice) => <View key={choice.key} className="flex-row items-start justify-between gap-3">
+                <Text className="flex-1 text-sm" numberOfLines={3}>{choice.label}</Text>
+                <StatusPill label={`${choice.count} lượt`} tone={choice.correct ? 'done' : 'muted'} />
+              </View>)}
+            </View> : null}
+          </View>;
+        })}</Rows> : <Empty icon={Gamepad2} title="Chưa có số liệu câu hỏi" description="Kết quả sẽ hiện khi có câu trả lời." />)}
+        {section === 'players' && (model.players.length ? <Rows>{model.players.map((player, index) => (
+          <Row key={player.id} icon={Users} title={player.name}
+            description={`${player.correct}/${player.answered} câu đúng · ${formatScore(player.score)} điểm`}
+            trailing={<StatusPill label={needingHelp.has(player.id) ? 'Cần hỗ trợ' : percent(player.rate)} tone={needingHelp.has(player.id) ? 'warn' : 'muted'} />}
+            last={index === model.players.length - 1} />
+        ))}</Rows> : <Empty icon={Users} title="Chưa có học sinh" description="Lượt chơi chưa ghi nhận kết quả cá nhân." />)}
+        {section === 'teams' && (model.teams.length ? <Rows>{model.teams.map((team, index) => (
+          <Row key={team.id} icon={Users} title={team.name} description={`${formatScore(team.score)} điểm`} last={index === model.teams.length - 1} />
+        ))}</Rows> : <Empty icon={Users} title="Chưa có đội chơi" description="Điểm theo đội sẽ xuất hiện nếu lượt chơi có chia đội." />)}
+      </SegmentedPanel>
       <Action variant="outline" onPress={() => void openSite(`/tro-choi/bao-cao/${encodeURIComponent(id)}`)}>Mở báo cáo đầy đủ trên web</Action>
     </> : null}
   </Screen>;

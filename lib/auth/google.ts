@@ -1,6 +1,8 @@
+import type { AppRole } from './role';
+
 export const supportsGoogleSignIn = false;
 
-export async function signInWithGoogle(_signal: AbortSignal): Promise<boolean> {
+export async function signInWithGoogle(_role: AppRole, _signal: AbortSignal): Promise<boolean> {
   return false;
 }
 

@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Camera, ClipboardCheck, ImagePlus } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Linking, Platform, View } from 'react-native';
-import { Action, Field } from '@/components/common/Form';
+import { Action, Field, SearchField } from '@/components/common/Form';
 import { BackButton, PageTitle, Screen } from '@/components/common/Screen';
 import { Segmented } from '@/components/common/Segmented';
 import { Empty, Notice, ResourceState, Row, Rows, Stats, StatusPill } from '@/components/common/Surface';
@@ -125,7 +125,7 @@ function ExamDetail({ id }: { id: string }) {
             <Icon as={ImagePlus} size={17} /><Text>{reading && Platform.OS === 'web' ? 'Đang đọc phiếu…' : 'Chọn ảnh'}</Text>
           </Button>
         </View>
-        {settings.data?.billingEnabled ? <Text className="text-[13px] text-subtle">Lưu phiếu mới: {settings.data.settings.sheetPoints.toLocaleString('vi-VN')} điểm/phiếu.</Text> : null}
+        {settings.data?.billingEnabled ? <Text className="text-[12.5px] leading-[18px] text-subtle">Lưu phiếu mới: {settings.data.settings.sheetPoints.toLocaleString('vi-VN')} điểm/phiếu.</Text> : null}
         {failure ? <Notice error>{failure}</Notice> : null}
         {showSettings ? <Action variant="outline" onPress={() => void Linking.openSettings()}>Mở cài đặt camera</Action> : null}
         {failedPhoto && !reading ? <Action variant="outline" onPress={() => void start('retry')}>Đọc lại ảnh</Action> : null}
@@ -133,7 +133,7 @@ function ExamDetail({ id }: { id: string }) {
       <View className="gap-3">
         <Text variant="h2">Kết quả chấm</Text>
         <Segmented label="Lọc phiếu trả lời" value={filter} options={filters} onChange={setFilter} />
-        <Field label="Tìm tên, số báo danh hoặc mã đề" value={query} onChangeText={setQuery} />
+        <SearchField value={query} onChangeText={setQuery} placeholder="Tìm tên, số báo danh hoặc mã đề..." accessibilityLabel="Tìm tên, số báo danh hoặc mã đề" />
         {sheets.length ? <Rows>{sheets.map((sheet, index) => <Row key={sheet.id} icon={ClipboardCheck}
           title={sheet.studentName || (sheet.studentId ? `SBD ${sheet.studentId}` : 'Chưa rõ số báo danh')}
           description={[sheet.code && `Mã ${sheet.code}`, sheet.className, formatDate(sheet.createdAt)].filter(Boolean).join(' · ')}
